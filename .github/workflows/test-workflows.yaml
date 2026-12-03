@@ -29,13 +29,6 @@ on:
       - actions/**
       - custard/**
       - scripts/**
-  workflow_run:
-    workflows:
-      - Custard CI # .github/workflows/custard-ci.yaml
-    types:
-      # There's no need to wait for the "submit job" to finish.
-      # As long as it's "in_progress", it means it has been approved.
-      - in_progress
   workflow_dispatch:
     inputs:
       run-all:
@@ -50,19 +43,10 @@ on:
         type: string
         default: origin/main
 
-jobs:
-  github-context:
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
-    steps:
-      # For debugging information.
-      - run: echo "$GITHUB_CONTEXT"
-        env:
-          GITHUB_CONTEXT: ${{ toJson(github) }}
-      - run: echo "$INPUTS"
-        env:
-          INPUTS: ${{ toJson(inputs) }}
+permissions:
+  contents: read
 
+jobs:
   affected:
     uses: ./.github/workflows/affected.yaml
     permissions:
@@ -93,6 +77,7 @@ jobs:
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
+          persist-credentials: false
       - name: Check queued
         uses: ./actions/steps/create-check
         id: in_progress
@@ -109,7 +94,9 @@ jobs:
       - name: Setup Custard
         uses: ./actions/steps/setup-custard
       - name: Run Custard
-        run: node custard.ts run .github/test/config.jsonc test ${{ matrix.path }}
+        run: node custard.ts run .github/test/config.jsonc test "${MATRIX_PATH}"
+        env:
+          MATRIX_PATH: ${{ matrix.path }}
       - name: Check success
         uses: ./actions/steps/update-check
         with:
@@ -133,6 +120,7 @@ jobs:
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
+          persist-credentials: false
       - name: Check success
         uses: ./actions/steps/update-check
         with:
@@ -150,6 +138,7 @@ jobs:
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
+          persist-credentials: false
       - name: Check in_progress
         uses: ./actions/steps/create-check
         id: in_progress

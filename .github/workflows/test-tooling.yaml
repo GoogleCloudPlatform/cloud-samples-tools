@@ -25,13 +25,6 @@ on:
     paths:
       - .github/workflows/test-tooling.yaml
       - custard/**
-  workflow_run:
-    workflows:
-      - Custard CI # .github/workflows/custard-ci.yaml
-    types:
-      # There's no need to wait for the "submit job" to finish.
-      # As long as it's "in_progress", it means it has been approved.
-      - in_progress
   workflow_dispatch:
     inputs:
       go-version:
@@ -42,6 +35,9 @@ on:
         description: Branch, tag, or commit SHA to run tests on
         type: string
         default: main
+
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -60,6 +56,8 @@ jobs:
           if: ${{ !!github.event.workflow_run }}
       - name: Checkout Custard
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v5
+        with:
+          persist-credentials: false
       - name: Setup Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
@@ -100,6 +98,8 @@ jobs:
           if: ${{ !!github.event.workflow_run }}
       - name: Checkout Custard
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v5
+        with:
+          persist-credentials: false
       - name: Setup Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
