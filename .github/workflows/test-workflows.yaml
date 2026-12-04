@@ -86,7 +86,7 @@ jobs:
           name: workflows / ${{ github.job }} (${{ matrix.path }}) (create-check on ${{ (github.event.workflow_run && 'workflow_run') || (github.event.pull_request && 'pull_request') || (inputs && 'workflow_dispatch') }})
           job-name: ${{ github.job }} (${{ matrix.path }})
           status: in_progress
-          if: ${{ !!github.event.workflow_run || (github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
+          if: ${{ !!(github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
@@ -146,7 +146,7 @@ jobs:
           sha: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
           status: in_progress
           name: workflows / ${{ github.job }} (create-check on ${{ (github.event.workflow_run && 'workflow_run') || (github.event.pull_request && 'pull_request') || (inputs && 'workflow_dispatch') }})
-          if: ${{ !!github.event.workflow_run || (github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
+          if: ${{ !!(github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
       - name: Run command on affected paths
         uses: ./actions/steps/map-run
         with:
