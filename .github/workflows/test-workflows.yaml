@@ -55,7 +55,7 @@ jobs:
       head-sha: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
       config-file: .github/test/config.jsonc
       paths: ${{ (inputs.run-all && '.') || inputs.paths || '.github/test/pkg1' }}
-      create-check-if: ${{ !!github.event.workflow_run || (github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
+      create-check-if: ${{ !!(github.event.pull_request && !github.event.pull_request.head.repo.fork) }}
       check-name: Custard CI (create-check on ${{ (github.event.workflow_run && 'workflow_run') || (github.event.pull_request && 'pull_request') || (inputs && 'workflow_dispatch') }})
       timeout-minutes: 1
 
