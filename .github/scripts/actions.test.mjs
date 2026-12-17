@@ -170,12 +170,12 @@ test('create-status preserves literal inputs, defaults, and strict if check', as
   };
 
   const baseEnv = {
-    INPUT_SHA: 'abc"123',
-    INPUT_NAME: specialValue,
-    INPUT_STATUS: 'queued',
-    INPUT_TITLE: undefined,
-    INPUT_URL: undefined,
-    INPUT_IF: 'true',
+    CHECK_SHA: 'abc"123',
+    CHECK_NAME: specialValue,
+    CHECK_STATUS: 'queued',
+    CHECK_TITLE: undefined,
+    CHECK_URL: undefined,
+    CHECK_IF: 'true',
     REPOSITORY_OWNER: 'owner"1',
     REPOSITORY_NAME: 'repo`2',
   };
@@ -197,7 +197,7 @@ test('create-status preserves literal inputs, defaults, and strict if check', as
   assert.equal(created[0].target_url, undefined);
 
   const terminal = await withEnv(
-    {...baseEnv, INPUT_STATUS: 'success', INPUT_TITLE: specialValue},
+    {...baseEnv, CHECK_STATUS: 'success', CHECK_TITLE: specialValue},
     () => run(github, core),
   );
   assert.equal(terminal.title, specialValue);
@@ -206,12 +206,12 @@ test('create-status preserves literal inputs, defaults, and strict if check', as
   assert.match(created[1].description, / in \d+s$/);
 
   for (const nonTrue of ['false', '', 'true || false']) {
-    const skipped = await withEnv({...baseEnv, INPUT_IF: nonTrue}, () => run(github, core));
+    const skipped = await withEnv({...baseEnv, CHECK_IF: nonTrue}, () => run(github, core));
     assert.equal(skipped.if, false);
   }
   assert.equal(created.length, 2);
 
-  await withEnv({...baseEnv, INPUT_STATUS: specialValue}, async () => {
+  await withEnv({...baseEnv, CHECK_STATUS: specialValue}, async () => {
     await assert.rejects(() => run(github, core), err => {
       assert.ok(err.message.includes(`Unknown status "${specialValue}"`));
       return true;
