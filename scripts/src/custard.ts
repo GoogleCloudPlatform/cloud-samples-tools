@@ -16,7 +16,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {execSync} from 'node:child_process';
+import {execFileSync, execSync} from 'node:child_process';
 
 const version = 'v0.4.0'; // x-release-please-version
 
@@ -577,8 +577,21 @@ function defaultProject(): string {
 function accessSecret(secretPath: string): string {
   const [projectId, ...secretIdParts] = secretPath.split('/');
   const secretId = secretIdParts.join('/');
-  const cmd = `gcloud --project=${projectId} secrets versions access "latest" --secret=${secretId}`;
-  return execSync(cmd).toString();
+  if (!projectId || !secretId) {
+    throw new Error(
+      `Invalid secret path ${JSON.stringify(secretPath)}: ` +
+        'expected project-id/secret-id',
+    );
+  }
+  // Avoid invoking a shell so values stay literal argv elements.
+  return execFileSync('gcloud', [
+    `--project=${projectId}`,
+    'secrets',
+    'versions',
+    'access',
+    'latest',
+    `--secret=${secretId}`,
+  ]).toString();
 }
 
 /**
@@ -589,8 +602,14 @@ function accessSecret(secretPath: string): string {
  */
 function getIdToken(projectId?: string): string {
   if (projectId) {
-    const cmd = `gcloud --project=${projectId} auth print-identity-token`;
-    return execSync(cmd).toString().trim();
+    // Avoid invoking a shell so PROJECT_ID stays a literal argv item.
+    return execFileSync('gcloud', [
+      `--project=${projectId}`,
+      'auth',
+      'print-identity-token',
+    ])
+      .toString()
+      .trim();
   }
   return '';
 }
