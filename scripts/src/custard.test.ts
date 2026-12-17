@@ -14,6 +14,8 @@
  limitations under the License.
  */
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {expect} from 'chai';
 import * as custard from './custard.ts';
@@ -364,6 +366,80 @@ describe('listSecrets', () => {
     const env = {PROJECT_ID: 'my-project', ID_TOKEN: '$PROJECT_ID'};
     const vars = Object.fromEntries(custard.listSecrets(env));
     expect(vars).deep.equals({ID_TOKEN: '$PROJECT_ID'});
+  });
+
+  it('passes gcloud arguments without invoking a shell', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'custard-test-'));
+    const sentinel = path.join(tmpDir, 'ran');
+    const shim = path.join(tmpDir, 'gcloud');
+    const prevPath = process.env.PATH;
+    try {
+      const shimSrc =
+        '#!/usr/bin/env node\n' +
+        'process.stdout.write(JSON.stringify(process.argv.slice(2)) + "\\n");\n';
+      fs.writeFileSync(shim, shimSrc, {mode: 0o755});
+      process.env.PATH = `${tmpDir}${path.delimiter}${prevPath || ''}`;
+      const idTokenProject = `my-project;touch ${sentinel}`;
+      const secretProject = 'my-project;echo injected';
+      const secretId = `my-secret;$(touch ${sentinel})`;
+      const vars = Object.fromEntries(
+        custard.listSecrets(
+          {PROJECT_ID: idTokenProject},
+          {MY_SECRET: `${secretProject}/${secretId}`},
+        ),
+      );
+      expect(vars.ID_TOKEN.endsWith('\n')).to.be.false;
+      expect(vars.MY_SECRET.endsWith('\n')).to.be.true;
+      expect(JSON.parse(vars.ID_TOKEN)).to.deep.equal([
+        `--project=${idTokenProject}`,
+        'auth',
+        'print-identity-token',
+      ]);
+      expect(JSON.parse(vars.MY_SECRET)).to.deep.equal([
+        `--project=${secretProject}`,
+        'secrets',
+        'versions',
+        'access',
+        'latest',
+        `--secret=${secretId}`,
+      ]);
+      const flagProject = '--impersonate-service-account=example';
+      const flagSecret = '--version=1';
+      const flagVars = Object.fromEntries(
+        custard.listSecrets(
+          {PROJECT_ID: flagProject},
+          {FLAG_SECRET: `${flagProject}/${flagSecret}`},
+        ),
+      );
+      expect(JSON.parse(flagVars.ID_TOKEN)).to.deep.equal([
+        `--project=${flagProject}`,
+        'auth',
+        'print-identity-token',
+      ]);
+      expect(JSON.parse(flagVars.FLAG_SECRET)).to.deep.equal([
+        `--project=${flagProject}`,
+        'secrets',
+        'versions',
+        'access',
+        'latest',
+        `--secret=${flagSecret}`,
+      ]);
+      expect(fs.existsSync(sentinel)).to.be.false;
+    } finally {
+      if (prevPath === undefined) {
+        delete process.env.PATH;
+      } else {
+        process.env.PATH = prevPath;
+      }
+      fs.rmSync(tmpDir, {recursive: true, force: true});
+    }
+  });
+
+  it('rejects secret paths without project and secret ids', () => {
+    for (const bad of ['', 'no-slash', '/secret', 'project/']) {
+      const run = () => [...custard.listSecrets({ID_TOKEN: ''}, {BAD: bad})];
+      expect(run).to.throw('expected project-id/secret-id');
+    }
   });
 });
 
