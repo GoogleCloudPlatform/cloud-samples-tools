@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/GoogleCloudPlatform/cloud-samples-tools/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### Bug Fixes
+
+* **actions/update-check:** Guard fromJSON calls against empty 'check' input ([#128](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/128)) ([4edfa25](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/4edfa25a7cdd52bcbadf321ac90aefd31d9af806))
+* avoid script and shell interpolation in actions and custard ([#176](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/176)) ([4eb3b27](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/4eb3b27fe4b59023d3a3e2f2542e014d143cf447))
+* release-please also update custard reusable workflow ([#106](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/106)) ([86b398d](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/86b398d8187c1d36ba939cd97608533948f6def8))
+* stop release-please from editing workflow files ([#177](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/177)) ([d22abfa](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/d22abfadd692833d8f656ea9bebd7fda6f8a443e))
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump js-yaml from 4.1.0 to 4.3.2 in /scripts ([#170](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/170)) ([c65b9e5](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/c65b9e5110e136e15f085d7a5d0b38ac6de2eb38))
+
 ## [0.4.0](https://github.com/GoogleCloudPlatform/cloud-samples-tools/compare/v0.3.2...v0.4.0) (2025-05-15)
 
 
