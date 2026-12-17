@@ -379,23 +379,24 @@ describe('listSecrets', () => {
         'process.stdout.write(JSON.stringify(process.argv.slice(2)) + "\\n");\n';
       fs.writeFileSync(shim, shimSrc, {mode: 0o755});
       process.env.PATH = `${tmpDir}${path.delimiter}${prevPath || ''}`;
-      const projectId = `my-project;touch ${sentinel}`;
+      const idTokenProject = `my-project;touch ${sentinel}`;
+      const secretProject = 'my-project;echo injected';
       const secretId = `my-secret;$(touch ${sentinel})`;
       const vars = Object.fromEntries(
         custard.listSecrets(
-          {PROJECT_ID: projectId},
-          {MY_SECRET: `${projectId}/${secretId}`},
+          {PROJECT_ID: idTokenProject},
+          {MY_SECRET: `${secretProject}/${secretId}`},
         ),
       );
       expect(vars.ID_TOKEN.endsWith('\n')).to.be.false;
       expect(vars.MY_SECRET.endsWith('\n')).to.be.true;
       expect(JSON.parse(vars.ID_TOKEN)).to.deep.equal([
-        `--project=${projectId}`,
+        `--project=${idTokenProject}`,
         'auth',
         'print-identity-token',
       ]);
       expect(JSON.parse(vars.MY_SECRET)).to.deep.equal([
-        `--project=${projectId}`,
+        `--project=${secretProject}`,
         'secrets',
         'versions',
         'access',
