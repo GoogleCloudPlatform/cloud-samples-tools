@@ -376,7 +376,7 @@ describe('listSecrets', () => {
     try {
       const shimSrc =
         '#!/usr/bin/env node\n' +
-        'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n';
+        'process.stdout.write(JSON.stringify(process.argv.slice(2)) + "\\n");\n';
       fs.writeFileSync(shim, shimSrc, {mode: 0o755});
       process.env.PATH = `${tmpDir}${path.delimiter}${prevPath || ''}`;
       const projectId = `my-project;touch ${sentinel}`;
@@ -387,6 +387,8 @@ describe('listSecrets', () => {
           {MY_SECRET: `${projectId}/${secretId}`},
         ),
       );
+      expect(vars.ID_TOKEN.endsWith('\n')).to.be.false;
+      expect(vars.MY_SECRET.endsWith('\n')).to.be.true;
       expect(JSON.parse(vars.ID_TOKEN)).to.deep.equal([
         `--project=${projectId}`,
         'auth',
@@ -399,6 +401,27 @@ describe('listSecrets', () => {
         'access',
         'latest',
         `--secret=${secretId}`,
+      ]);
+      const flagProject = '--impersonate-service-account=example';
+      const flagSecret = '--version=1';
+      const flagVars = Object.fromEntries(
+        custard.listSecrets(
+          {PROJECT_ID: flagProject},
+          {FLAG_SECRET: `${flagProject}/${flagSecret}`},
+        ),
+      );
+      expect(JSON.parse(flagVars.ID_TOKEN)).to.deep.equal([
+        `--project=${flagProject}`,
+        'auth',
+        'print-identity-token',
+      ]);
+      expect(JSON.parse(flagVars.FLAG_SECRET)).to.deep.equal([
+        `--project=${flagProject}`,
+        'secrets',
+        'versions',
+        'access',
+        'latest',
+        `--secret=${flagSecret}`,
       ]);
       expect(fs.existsSync(sentinel)).to.be.false;
     } finally {
