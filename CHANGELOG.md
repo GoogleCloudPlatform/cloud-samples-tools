@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/GoogleCloudPlatform/cloud-samples-tools/compare/v0.5.0...v0.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* pin affected workflow actions to v0.5.0 commit SHA ([#179](https://github.com/GoogleCloudPlatform/cloud-samples-tools/issues/179)) ([262389e](https://github.com/GoogleCloudPlatform/cloud-samples-tools/commit/262389ee935c59610a4041718c371082b73fed01))
+
 ## [0.5.0](https://github.com/GoogleCloudPlatform/cloud-samples-tools/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 

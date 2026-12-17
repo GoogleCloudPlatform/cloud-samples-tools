@@ -18,7 +18,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {execFileSync, execSync} from 'node:child_process';
 
-const version = 'v0.5.0'; // x-release-please-version
+const version = 'v0.5.1'; // x-release-please-version
 
 export type CISetup = {
   // Environment variables to export.
