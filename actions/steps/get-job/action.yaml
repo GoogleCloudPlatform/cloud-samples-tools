@@ -42,8 +42,18 @@ runs:
   steps:
     - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
       id: job
+      env:
+        JOB_NAME: ${{ inputs.job-name }}
+        REPOSITORY_OWNER: ${{ inputs.repository-owner }}
+        REPOSITORY_NAME: ${{ inputs.repository-name }}
+        RUN_ID: ${{ inputs.run-id }}
       with:
         script: |
+          const jobName = process.env.JOB_NAME ?? '';
+          const repositoryOwner = process.env.REPOSITORY_OWNER ?? '';
+          const repositoryName = process.env.REPOSITORY_NAME ?? '';
+          const runId = process.env.RUN_ID ?? '';
+
           async function* listJobs({owner, repo, run_id}) {
             console.log(`Listing jobs for ${run_id}`);
             for (let page = 1; page < 100; page++) {
@@ -66,16 +76,16 @@ runs:
           }
 
           const jobs = listJobs({
-            owner: "${{ inputs.repository-owner }}",
-            repo: "${{ inputs.repository-name }}",
-            run_id: "${{ inputs.run-id }}",
+            owner: repositoryOwner,
+            repo: repositoryName,
+            run_id: runId,
           });
           for await (const job of jobs) {
-            if (job.name === "${{ inputs.job-name }}" || job.name.endsWith(" / ${{ inputs.job-name }}")) {
+            if (job.name === jobName || job.name.endsWith(` / ${jobName}`)) {
               console.log(`Job found: ${job.name}`);
               console.log(`id:  ${job.id}`);
               console.log(`url: ${job.html_url}`);
               return {id: job.id, url: job.html_url};
             }
           }
-          core.setFailed(`Job not found: '${{ inputs.job-name }}'`);
+          core.setFailed(`Job not found: '${jobName}'`);

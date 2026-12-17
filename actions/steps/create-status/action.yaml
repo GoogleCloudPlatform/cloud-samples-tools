@@ -49,8 +49,25 @@ runs:
   steps:
     - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
       id: check
+      env:
+        INPUT_SHA: ${{ inputs.sha }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_STATUS: ${{ inputs.status }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_IF: ${{ inputs.if }}
+        REPOSITORY_OWNER: ${{ inputs.repository-owner }}
+        REPOSITORY_NAME: ${{ inputs.repository-name }}
       with:
         script: |
+          const inputSha = process.env.INPUT_SHA ?? '';
+          const inputName = process.env.INPUT_NAME ?? '';
+          const inputStatus = process.env.INPUT_STATUS ?? '';
+          const inputTitle = process.env.INPUT_TITLE ?? '';
+          const inputUrl = process.env.INPUT_URL ?? '';
+          const shouldCreate = process.env.INPUT_IF === 'true';
+          const repositoryOwner = process.env.REPOSITORY_OWNER ?? '';
+          const repositoryName = process.env.REPOSITORY_NAME ?? '';
           async function* listChecks({owner, repo, sha}) {
             let page = 1;
             let checks = [];
@@ -86,8 +103,8 @@ runs:
           // Convert to what the Status API needs.
           // We use this conversion to be able to migrate to Checks API in the future.
           let state = null;
-          let title = `${{ inputs.title }}`;
-          switch ("${{ inputs.status }}") {
+          let title = inputTitle;
+          switch (inputStatus) {
             case "queued":
               state = "pending";
               title = title || "Queued";
@@ -125,17 +142,17 @@ runs:
               title = title || "Timed out";
               break;
             default:
-              throw new Error('Unknown status "${{ inputs.status }}", must be one of "queued", "in_progress", "success", "failure", "action_required", "cancelled", "neutral", "success", "skipped", or "timed_out".');
+              throw new Error(`Unknown status "${inputStatus}", must be one of "queued", "in_progress", "success", "failure", "action_required", "cancelled", "neutral", "success", "skipped", or "timed_out".`);
           }
 
-          if (${{ inputs.if }}) {
+          if (shouldCreate) {
             // If set to a terminal state, append the elapsed time.
-            if (["success", "failure", "timed_out"].includes("${{ inputs.status }}")) {
+            if (["success", "failure", "timed_out"].includes(inputStatus)) {
               const check = await findCheck({
-                owner: "${{ inputs.repository-owner }}",
-                repo: "${{ inputs.repository-name }}",
-                sha: "${{ inputs.sha }}",
-                name: "${{ inputs.name }}",
+                owner: repositoryOwner,
+                repo: repositoryName,
+                sha: inputSha,
+                name: inputName,
               });
               if (check) {
                 const start = Date.parse(check.updated_at);
@@ -148,25 +165,25 @@ runs:
             // https://docs.github.com/en/rest/commits/statuses?apiVersion=2022-11-28#create-a-commit-status
             // https://octokit.github.io/rest.js/v18/#repos-create-commit-status
             // https://stackoverflow.com/a/72312617
-            console.log(`Create check: [${{ inputs.status }}] ${{ inputs.name }} -- ${title}`);
+            console.log(`Create check: [${inputStatus}] ${inputName} -- ${title}`);
             github.rest.repos.createCommitStatus({
-              owner: "${{ inputs.repository-owner }}",
-              repo: "${{ inputs.repository-name }}",
-              sha: "${{ inputs.sha }}",
+              owner: repositoryOwner,
+              repo: repositoryName,
+              sha: inputSha,
               state: state,
-              context: `${{ inputs.name }}`,
+              context: inputName,
               description: title,
-              target_url: `${{ inputs.url }}` || undefined,
+              target_url: inputUrl || undefined,
             });
           }
 
           return {
-            sha: "${{ inputs.sha }}",
-            name: "${{ inputs.name }}",
-            status: "${{ inputs.status }}",
-            title: "${{ inputs.title }}",
-            url: "${{ inputs.url }}",
-            "repository-name": "${{ inputs.repository-name }}",
-            "repository-owner": "${{ inputs.repository-owner }}",
-            if: ${{ inputs.if }},
+            sha: inputSha,
+            name: inputName,
+            status: inputStatus,
+            title: inputTitle,
+            url: inputUrl,
+            "repository-name": repositoryName,
+            "repository-owner": repositoryOwner,
+            if: shouldCreate,
           };

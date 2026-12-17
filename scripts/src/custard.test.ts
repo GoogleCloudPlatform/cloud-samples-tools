@@ -14,6 +14,8 @@
  limitations under the License.
  */
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {expect} from 'chai';
 import * as custard from './custard.ts';
@@ -364,6 +366,56 @@ describe('listSecrets', () => {
     const env = {PROJECT_ID: 'my-project', ID_TOKEN: '$PROJECT_ID'};
     const vars = Object.fromEntries(custard.listSecrets(env));
     expect(vars).deep.equals({ID_TOKEN: '$PROJECT_ID'});
+  });
+
+  it('passes gcloud arguments without invoking a shell', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'custard-test-'));
+    const sentinel = path.join(tmpDir, 'ran');
+    const shim = path.join(tmpDir, 'gcloud');
+    const prevPath = process.env.PATH;
+    try {
+      const shimSrc =
+        '#!/usr/bin/env node\n' +
+        'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n';
+      fs.writeFileSync(shim, shimSrc, {mode: 0o755});
+      process.env.PATH = `${tmpDir}${path.delimiter}${prevPath || ''}`;
+      const projectId = `my-project;touch ${sentinel}`;
+      const secretId = `my-secret;$(touch ${sentinel})`;
+      const vars = Object.fromEntries(
+        custard.listSecrets(
+          {PROJECT_ID: projectId},
+          {MY_SECRET: `${projectId}/${secretId}`},
+        ),
+      );
+      expect(JSON.parse(vars.ID_TOKEN)).to.deep.equal([
+        `--project=${projectId}`,
+        'auth',
+        'print-identity-token',
+      ]);
+      expect(JSON.parse(vars.MY_SECRET)).to.deep.equal([
+        `--project=${projectId}`,
+        'secrets',
+        'versions',
+        'access',
+        'latest',
+        `--secret=${secretId}`,
+      ]);
+      expect(fs.existsSync(sentinel)).to.be.false;
+    } finally {
+      if (prevPath === undefined) {
+        delete process.env.PATH;
+      } else {
+        process.env.PATH = prevPath;
+      }
+      fs.rmSync(tmpDir, {recursive: true, force: true});
+    }
+  });
+
+  it('rejects secret paths without project and secret ids', () => {
+    for (const bad of ['', 'no-slash', '/secret', 'project/']) {
+      const run = () => [...custard.listSecrets({ID_TOKEN: ''}, {BAD: bad})];
+      expect(run).to.throw('expected project-id/secret-id');
+    }
   });
 });
 
